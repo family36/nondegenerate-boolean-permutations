@@ -5,6 +5,7 @@ authors:
   - family-names: Yamamoto
     given-names: Keita
 version: "1.0.1"
+doi: "10.5281/zenodo.25656699"
 date-released: 2026-12-26
 url: "https://github.com/family36/nondegenerate-boolean-permutations"
 repository-code: "https://github.com/family36/nondegenerate-boolean-permutations"
@@ -33,6 +34,7 @@ preferred-citation:
       given-names: Keita
   year: 2026
   version: "1.0.1"
+  doi: "10.5281/zenodo.25656699"
   date-released: 2026-12-26
   url: "https://github.com/family36/nondegenerate-boolean-permutations"
   notes: "Preprint revised 26 December 2026. First posted as v1.0.0 on 26 December 2026. Not peer reviewed."

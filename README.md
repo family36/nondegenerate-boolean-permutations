@@ -2,7 +2,7 @@
 
 **Keita Yamamoto** · Preprint v1.0.1 · Revised 26 December 2026 · **Not peer reviewed**
 
-[Read the PDF](paper/main.pdf) · [LaTeX source](paper/main.tex) · [Bibliography](paper/refs.bib) · [Reproduce the checks](REPRODUCE.md)
+[Read the PDF](paper/main.pdf) · [Version DOI 10.5281/zenodo.25656699](https://doi.org/10.5281/zenodo.25656699) · [LaTeX source](paper/main.tex) · [Bibliography](paper/refs.bib) · [Reproduce the checks](REPRODUCE.md)
 
 ## In plain words
 
@@ -73,7 +73,9 @@ and [SHA-256 checksums](SHA256SUMS). The [license](LICENSE) grants
 CC BY 4.0 for the paper and documentation and MIT for the code.
 
 Keita Yamamoto (2026). *Exact Enumeration of Nondegenerate Boolean Permutations via Recursive Conditioning*. Preprint v1.0.1, revised 26 December 2026.
-[GitHub repository](https://github.com/family36/nondegenerate-boolean-permutations) · [Machine-readable citation](CITATION.cff)
+Zenodo. [https://doi.org/10.5281/zenodo.25656699](https://doi.org/10.5281/zenodo.25656699)
+
+[GitHub release v1.0.1](https://github.com/family36/nondegenerate-boolean-permutations/releases/tag/v1.0.1) · [Release PDF](https://github.com/family36/nondegenerate-boolean-permutations/releases/download/v1.0.1/main.pdf) · [GitHub repository](https://github.com/family36/nondegenerate-boolean-permutations) · [Machine-readable citation](CITATION.cff)
 
 The [first version, v1.0.0](https://github.com/family36/nondegenerate-boolean-permutations/commit/204707105196cdf8499ad2bdbda47040a544ef54),
 was posted on 26 December 2026. This revision clarifies the sequential
