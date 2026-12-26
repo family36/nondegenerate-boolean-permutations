@@ -1,0 +1,13 @@
+/reviews/
+__pycache__/
+*.py[cod]
+*.olean
+*.ilean
+/paper/*.aux
+/paper/*.bbl
+/paper/*.blg
+/paper/*.log
+/paper/*.out
+/paper/*.synctex.gz
+/supplement/numeric/counts*/
+/supplement/lean/replay/

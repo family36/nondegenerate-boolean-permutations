@@ -1,0 +1,11 @@
+@order_min : ∀ {I : Type} [inst : Fintype I] [inst_1 : LinearOrder I] (E : Finset (I × I)) (K : Finset I),
+  K.Nonempty →
+    ∃ j ∈ K,
+      axisOrder E K = j :: axisOrder E (K.erase j) ∧
+        ∀ k ∈ K,
+          Q0011.Inner.q E (axisOrder E K) j ≤ Q0011.Inner.q E (axisOrder E K) k ∧
+            (Q0011.Inner.q E (axisOrder E K) j = Q0011.Inner.q E (axisOrder E K) k → j ≤ k)
+'Q0011.CostLink.count_and_work' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Q0011.CostLink.run_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coeff.coefficient_div' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coeff.S_sum' depends on axioms: [propext, Classical.choice, Quot.sound]

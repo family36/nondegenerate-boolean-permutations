@@ -1,0 +1,570 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=29mm,top=27mm,bottom=28mm,headheight=15pt,headsep=11pt]{geometry}
+\usepackage{amsmath,amsthm}
+\usepackage{newpxtext,newpxmath}
+\usepackage{microtype,booktabs,fancyhdr,xcolor,enumitem}
+\definecolor{ink}{HTML}{164B61}
+\usepackage[colorlinks=true,allcolors=ink,bookmarksnumbered=true,
+  pdftitle={Exact Enumeration of Nondegenerate Boolean Permutations via Recursive Conditioning},
+  pdfsubject={Preprint v1.0.0, 26 December 2026},pdfauthor={Keita Yamamoto}]{hyperref}
+\usepackage{bookmark}
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\fi
+\ifdefined\pdftrailerid\pdftrailerid{}\fi
+\ifdefined\pdfsuppressptexinfo\pdfsuppressptexinfo=15\fi
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape Nondegenerate Boolean permutations}
+\fancyhead[R]{\small Preprint v1.0.0}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\raggedbottom
+\clubpenalty=9500
+\widowpenalty=9500
+\displaywidowpenalty=9500
+\setlist[enumerate]{leftmargin=2em,itemsep=3pt,topsep=4pt,label=(\roman*)}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\bits}{\{0,1\}}
+\newcommand{\Zrec}{Z_{\mathrm{rec}}}
+\newcommand{\ign}{D}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\subhead}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\begin{document}
+
+{\centering
+{\LARGE\bfseries Exact Enumeration of Nondegenerate\\[3pt]
+Boolean Permutations via Recursive Conditioning\par}
+\medskip
+{\large Keita Yamamoto}\quad{\small 26 December 2026
+\enspace\textperiodcentered\enspace Not peer reviewed\par}
+{\small\url{https://github.com/family36/nondegenerate-boolean-permutations}\par}
+}
+\begin{abstract}
+How many permutations of the Boolean cube have every output coordinate
+depending on every input coordinate? O'Connor's inclusion--exclusion formula
+expresses this number in terms of counts of jointly balanced tuples.
+We give a single algorithm for all these counts. For each prescribed set
+of missing dependencies we split the input cube, choosing the axis that
+shares the fewest undetermined truth-table bits between the two halves.
+For $N=2^n$ points, at most $N-1$ such bits are chosen along any path.
+Including the sum over forbidden outputs, the algorithm takes at most
+$2^{(2+o(1))N}$ bit operations and uses $O(N\log^2 N)$ working bits.
+A Lean formalization relates the returned value to the size of the same
+recursion tree and verifies the recovery of all coefficients.
+The bit complexity follows from a separate analysis.
+\end{abstract}
+
+\section{The counting problem}\label{sec:intro}
+
+For $n\ge 1$ put $[n]=\{1,\ldots,n\}$, $V=\bits^n$ and $N=2^n$.
+With $x^{(j)}$ denoting the result of flipping bit $j$ of $x$, we count
+\begin{equation}\label{eq:target}
+ S(n)=\#\{F:V\overset{\sim}{\longrightarrow}V\mid
+   \forall i,j\in[n]\ \exists x\in V,\ F(x)_i\ne F(x^{(j)})_i\}.
+\end{equation}
+Every position and both bit values are labelled. The witness $x$ may depend
+on $(i,j)$. The test applies to the $n$ output coordinates alone.
+This is the general question in Problem~5 of NSUCRYPTO 2022
+\cite[Q2]{nsu}. The accompanying discussion covers small dimensions
+and an inclusion--exclusion approach \cite[Sec.~4.15.2]{solutions}.
+
+Call a Boolean function \emph{degenerate} if it ignores at least one input
+axis, meaning that flipping that bit never changes its value. An ordered
+$k$-tuple of Boolean functions on $V$ is \emph{jointly balanced} if every
+word in $\bits^k$ appears exactly $2^{n-k}$ times. For $0\le k\le n$, let
+$C^n(k)$ count jointly balanced ordered tuples whose $k$ rows are all
+degenerate. The empty tuple
+gives $C^n(0)=1$. O'Connor's formula \cite[Thm.~4.1, Eqs.~(13), (15)]{oc91}
+is
+\begin{equation}\label{eq:known}
+ S(n)=\sum_{k=0}^n(-1)^k\binom nk
+        \bigl((2^{n-k})!\bigr)^{2^k} C^n(k).
+\end{equation}
+The cited theorem assumes $n>1$. The counting argument in
+Section~\ref{sec:coeff} includes $n=1$.
+
+This formula separates the cost of completing a tuple from the cost of
+counting the tuples. The latter is substantial even with very simple
+constraints. If each of the $n$ rows must ignore a specified axis, one
+can still choose $N/2$ bits per row. Testing joint balance after generating
+each table would examine $2^{nN/2}$ tables for this one specification.
+The earlier five-bit computation \cite[Secs.~4--5]{five} already used
+shared tables and recovered all the coefficients. We ask how much work
+suffices to evaluate them together for arbitrary $n$.
+
+\begin{theorem}\label{thm:main}
+Put
+\[
+ H=(2N-1)2^{n^2+2N-1},\qquad P=(n+1)N+n^2+4 .
+\]
+For every $n\ge1$ the signed sum \eqref{eq:rec} of the root values
+of the recursion in Section~\ref{sec:rec} gives $S(n)$. Its full
+expansion over all roots contains at most $H$ calls and at most $H/2$
+products of left and right answers. The same run yields every $C^n(k)$
+by exact integer division. A depth-first implementation takes
+$O(HP^4)$ sequential bit operations and $O(nP)$ working bits.
+\end{theorem}
+
+Splitting the inputs creates two difficulties. A truth-table entry
+may occur on both sides, and a permutation must use distinct outputs.
+We handle the second condition by inclusion--exclusion over unused
+words. We handle the first by enumerating the shared entries.
+The key estimate in Section~\ref{sec:path} bounds their cumulative
+number. Section~\ref{sec:bits} charges for repeated calls and for the
+work of generating them.
+
+\section{Removing the global constraint}\label{sec:outer}
+
+For a map $F=(f_1,\ldots,f_n):V\to V$, let
+\[
+ \ign_i(F)=\{j\in[n]\mid f_i(x)=f_i(x^{(j)})\ \text{for all }x\in V\}.
+\]
+Take $E\subseteq[n]\times[n]$ and $B\subseteq V$. In row $i$ prescribe
+$J_i=\{j\mid(i,j)\in E\}$. Let $A(E,B)$ count maps with
+$J_i\subseteq\ign_i(F)$ for every $i$ and $F(V)\cap B=\varnothing$.
+Extra ignored axes and repeated outputs are allowed. Define
+\begin{equation}\label{eq:outer}
+ \nu(E)=\sum_{B\subseteq V}(-1)^{|B|}A(E,B),
+ \qquad S(n)=\sum_{E\subseteq[n]^2}(-1)^{|E|}\nu(E).
+\end{equation}
+To verify the second equality, first fix a map satisfying the prescriptions.
+Its weight in $\nu(E)$ is the alternating sum over all subsets of
+$V\setminus F(V)$. If a word is missing, toggling its membership pairs
+the terms with opposite signs. Otherwise the weight is one. Thus $\nu(E)$
+counts the prescribed surjections, which here are permutations. For each
+such permutation the outer sum runs over all subsets of its actual ignored
+pairs. The same cancellation leaves precisely \eqref{eq:target}.
+
+The advantage of fixing $B$ before the split is that every input point
+can now be tested locally. We will multiply counts for the two halves
+even when their output sets intersect.
+
+\section{Splitting the input cube}\label{sec:rec}
+
+Two points with the same projection outside $J_i$ are connected by
+flips along axes in $J_i$. Hence row $i$ is specified by one bit for
+each projection onto $[n]\setminus J_i$. Conversely every such table
+satisfies the prescriptions. All projections occur, so a map fixes
+its tables uniquely.
+
+\subhead{State}
+At a node let $X$ be the subcube obtained by fixing the axes already
+split, and let $K$ be the remaining axes, with $h=|K|$. The rows in
+$U$ are unassigned and satisfy $J_i\subseteq K$. Their local variables are
+\begin{equation}\label{eq:keys}
+ t_{i,z},\qquad i\in U,\quad z\in\bits^{K\setminus J_i}.
+\end{equation}
+At $x\in X$ row $i$ reads $t_{i,x|_{K\setminus J_i}}$. The suppressed
+coordinates outside $K$ have fixed values on $X$. Every one of them
+belongs to the original index of each row in $U$, so these local
+variables occur only inside $X$. For $i\notin U$ retain the function
+already chosen, restricted to $X$. Write $g$ for this family of
+functions.
+
+Let $Z(X,K,U,g)$ be the number of assignments of \eqref{eq:keys}
+that avoid $B$ throughout $X$, with $E,B$ understood. Initially
+$X=V$, $K=U=[n]$ and $g$ is empty.
+
+\subhead{Leaf}
+If $h=0$, write $X=\{x\}$. For $i\in U$, $J_i$ is empty and there is
+one free bit per such row. Return
+\[
+ \#\{y\in V\setminus B\mid y_i=g_i(x)\text{ for every }i\notin U\}.
+\]
+Each such word determines one assignment. This also covers $U=\varnothing$
+and $B=V$.
+
+\subhead{Split}
+For each $j\in K$ compute
+\begin{equation}\label{eq:cost}
+ I_j=\{i\in U\mid j\in J_i\},\qquad
+ q_j=\sum_{i\in I_j}2^{h-|J_i|}.
+\end{equation}
+Choose the lexicographically least $(q_j,j)$. The $q_j$ bits are the
+\emph{entire local tables} of the rows in $I_j$. For an assignment
+$\alpha$ of these bits, extend $g$ by those tables and restrict the
+result to $X_b=\{x\in X\mid x_j=b\}$, obtaining $g_b^\alpha$ for
+$b\in\bits$. With $K'=K\setminus\{j\}$ and $U'=U\setminus I_j$, use
+\begin{align}
+ Z_b(\alpha)&=Z(X_b,K',U',g_b^\alpha),\notag\\
+ Z(X,K,U,g)&=\sum_{\alpha\in\bits^{q_j}}Z_0(\alpha)Z_1(\alpha).
+ \label{eq:split}
+\end{align}
+For $q_j=0$ there is one empty assignment. In all cases evaluate both
+children for each assignment. Call the resulting root value $\Zrec(E,B)$.
+
+\begin{lemma}\label{lem:value}
+For every $E,B$, the evaluation terminates and $\Zrec(E,B)=A(E,B)$.
+\end{lemma}
+\begin{proof}
+A row in $I_j$ has no $j$ in its index set. Every one of its local
+variables therefore occurs on both sides of the split. Fixing $\alpha$
+settles that entire row within $X$, even if it ignores other axes.
+For each row in $U'$, the index contains $j$. Its variables partition
+into two disjoint groups according to this bit, one group for each child.
+Deleting that index bit inside the group gives precisely the child's
+variables. In particular $J_i\subseteq K'$ there.
+
+Thus an assignment at the parent splits uniquely into $\alpha$ and two
+child assignments, and the three pieces recover the parent assignment.
+With $\alpha$ fixed, admissibility is the conjunction of the two local
+tests. The two sets of choices form a Cartesian product. This proves
+\eqref{eq:split}. Each call reduces $h$ by one on descent, so induction
+from the leaf rule and the initial table correspondence give the claim.
+\end{proof}
+
+Combining Lemma~\ref{lem:value} with \eqref{eq:outer} gives the explicit
+evaluation
+\begin{equation}\label{eq:rec}
+ S(n)=\sum_{E\subseteq[n]^2}\ \sum_{B\subseteq V}
+            (-1)^{|E|+|B|}\Zrec(E,B).
+\end{equation}
+
+\subhead{Why the same assignment matters}
+Take $n=3$, $J_1=J_2=\{1,2\}$, $J_3=\{3\}$, and allow only
+$000$ and $111$. Write the rows as $u(x_3),v(x_3),w(x_1,x_2)$.
+All three costs at the root equal four, so the rule splits on axis~1.
+The four bits of $u,v$ must be chosen together. For either value of
+$b=x_1$, the two tests at $x_3=0,1$ force
+\[
+ u(0)=v(0)=w(b,x_2)=u(1)=v(1)\qquad(x_2=0,1).
+\]
+The following table shows all the contributions, grouping the assignments
+which fail this equality.
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+$(u(0),u(1),v(0),v(1))$ & $Z_0$ & $Z_1$ & $Z_0Z_1$\\
+\midrule
+$(0,0,0,0)$ & 1 & 1 & 1\\
+$(1,1,1,1)$ & 1 & 1 & 1\\
+Each of the other 14 assignments & 0 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+The sum is two. Choosing $u,v$ independently in the halves would give
+four, since the two halves could then choose different constants.
+Neither of the two valid maps is a permutation. It is the sum over
+$B$ in \eqref{eq:outer} that enforces this last requirement.
+
+\section{The cost of every path and every root}\label{sec:path}
+
+For $n=3$, $J_1=J_2=\{1\}$ and $J_3=\{2,3\}$ the initial costs are
+$(8,2,2)$. Axis~1 alone would exceed $N-1=7$ bits. For a minimum-cost
+axis, we exploit the fact that a large cost also removes many rows.
+
+\begin{lemma}[Cumulative shared bits]\label{lem:path}
+Suppose $h=|K|\ge1$ and $m$ of the rows in $U$ have nonempty
+$J_i\subseteq K$, with $J_i=\varnothing$ for the other rows.
+On any path to a leaf, let $q_1^*,\ldots,q_h^*$ be the successive
+chosen costs. For any choices among minimizers,
+\begin{equation}\label{eq:path}
+ \sum_{s=1}^h q_s^* \le \frac mh(2^h-1).
+\end{equation}
+\end{lemma}
+\begin{proof}
+We allow $m>h$ in the induction. For $h=1$ each of the $m$ rows
+contributes one shared bit. Now take $h\ge2$ and let $j$
+minimize $q_j$. Set $a=q_j/2^{h-1}$ and $d=|I_j|$. By averaging over axes,
+\[
+ a\le \frac1h\sum_{\substack{i\in U\\J_i\ne\varnothing}}
+           |J_i|\,2^{1-|J_i|}\le \frac mh ,
+\]
+since $s\le2^{s-1}$ for positive integers $s$. Also $a\le d$ because
+each of the $d$ rows contributes at most one to $a$.
+The children have $h-1$ axes and $m-d$ rows with nonempty prescriptions.
+By induction the sum along a path is at most
+\begin{align*}
+ 2^{h-1}a+\frac{m-d}{h-1}(2^{h-1}-1)
+ &\le 2^{h-1}a+\frac{m-a}{h-1}(2^{h-1}-1).
+\end{align*}
+The coefficient of $a$ on the right is
+$\bigl((h-2)2^{h-1}+1\bigr)/(h-1)>0$.
+Substitution of $m/h$ for $a$ yields \eqref{eq:path}.
+\end{proof}
+
+At the root $m\le n$, giving a path sum of at most $N-1$.
+Only the splitting rule is uniform across $E$. The order it selects can
+change with $E$. For fixed $E$ the tie rule makes $K,U$ and the next
+axis the same at a given depth, independent of $B$, the chosen bits and
+the sides taken.
+
+\subhead{From paths to calls}
+For a single root $(E,B)$ the number of calls at depth $t$ is
+\begin{equation}\label{eq:depth}
+ 2^{\,t+\sum_{s=1}^t q_s^*}\qquad(0\le t\le n).
+\end{equation}
+Indeed the root contributes one call, and every assignment at a split
+gives \emph{two} child calls. There is no pruning. Every prefix sum is at
+most $N-1$, so summing over the depths, including the leaves, gives at most
+$(2N-1)2^{N-1}$ calls. There are $2^{n^2}$ choices of $E$ and $2^N$ choices
+of $B$. This gives $H$ in Theorem~\ref{thm:main}. Each product in
+\eqref{eq:split} accounts for exactly two edges, and every nonroot
+call has one incoming edge. Thus twice the product count is the number
+of calls less the number of roots, and is at most $H$.
+
+\section{Recovering all coefficients in one pass}\label{sec:coeff}
+
+A prescription tells us which rows it constrains, even if other rows
+happen to be degenerate. Put $R(E)=\{i\mid J_i\ne\varnothing\}$ and
+keep one signed accumulator for each possible size of $R(E)$.
+\begin{proposition}\label{prop:coeff}
+For $0\le k\le n$,
+\begin{equation}\label{eq:coeff}
+ T_k:=\sum_{\substack{E\subseteq[n]^2\\ |R(E)|=k}}(-1)^{|E|-k}\nu(E)
+    =\binom nk\bigl((2^{n-k})!\bigr)^{2^k}C^n(k),
+ \qquad S(n)=\sum_{k=0}^n(-1)^k T_k .
+\end{equation}
+\end{proposition}
+\begin{proof}
+Fix a set $R$ of $k$ row positions and a permutation $F$. Over all
+$E$ with $R(E)=R$, the weight of $F$ in $T_k$ factors as
+\[
+ \prod_{i\in R}\left(\sum_{\varnothing\ne J\subseteq\ign_i(F)}
+                              (-1)^{|J|-1}\right).
+\]
+Each factor is one for a degenerate row and zero otherwise. We count
+permutations whose rows in $R$ are degenerate, with no restrictions on
+the other rows. Thus a permutation with $d$ degenerate rows contributes
+$\binom dk$ times across all choices of $R$.
+
+Read the selected positions in increasing order. Their $k$-tuple is
+jointly balanced, because each $k$-bit word extends to $M=2^{n-k}$
+output words. Conversely, for each jointly balanced tuple counted by
+$C^n(k)$, choose a bijection from each of its $2^k$ fibers to the $M$
+possible words on the complementary positions. The choices are
+independent and recover every completion exactly once. This gives
+$(M!)^{2^k}$ completions per tuple for each of the $\binom nk$ sets $R$.
+The last equality in \eqref{eq:coeff} follows by collecting
+\eqref{eq:outer} according to $|R(E)|$.
+\end{proof}
+
+The divisor is positive throughout this range and divides $T_k$ exactly.
+At $k=0$ the empty product gives $T_0=N!$, and at $k=n$ the divisor is one,
+so $T_n=C^n(n)$. The algorithm enumerates $E$ by its $n^2$ indicator bits.
+For each $E$ it traverses the $N$-bit masks of $B$, evaluating a fresh
+root and accumulating $\nu(E)$ by \eqref{eq:outer}. It then updates
+just $T_{|R(E)|}$ with the sign in \eqref{eq:coeff} and discards $\nu(E)$.
+No additional root evaluations are needed.
+
+\section{Sequential bit complexity}\label{sec:bits}
+
+We give the remaining part of Theorem~\ref{thm:main} as a bit analysis.
+Use a fixed number of sequential work tapes with a fixed alphabet.
+Reading or writing a symbol and moving a head one place cost constant
+time. Integers are binary, with a sign when needed. We use ordinary
+long arithmetic and charge for moving to data. Only the count and the
+$n+1$ coefficients are required as output.
+
+\subhead{Integer sizes}
+A node has at most $nN$ free entries. Its value, each product, and
+each partial sum in \eqref{eq:split} are bounded by $2^{nN}$, since
+they count subsets of the parent assignments at that split. The
+absolute value of any signed partial sum in \eqref{eq:outer} or
+\eqref{eq:coeff} is bounded by summing the absolute values of all root
+terms, giving $2^{nN+N+n^2}$. A completion factor is at most $N!$ because
+it counts completions of a fixed balanced projection, for instance the
+projection of the identity. Thus every divisor is at most
+$2^n N!\le 2^{n+nN}$. All these numbers fit in $P$ bits including
+a sign. Long arithmetic may use a constant number of additional
+$P$-bit blocks as scratch space.
+
+\subhead{Storage}
+Store $E,B$ as bit strings, and store fixed row values densely, up to
+$nN$ bits in a frame. The active sets, subcube description, current
+assignment counter, accumulator and left answer together take $O(P)$
+bits per frame. A child receives the appropriate restriction and its
+frame is reused on return. Traverse the tree depth first, visiting the
+zero side first. This uses $n+1$ frames. The $T_k$, the outputs and
+a single row of Pascal's triangle take $O(nP)$ bits in total. No list
+of past roots or of all assignments to a split is retained.
+
+\subhead{Local work}
+A call tests at most $n^2$ row--axis pairs to choose a split. It may
+rescan the row mask for each pair to compute its contribution.
+A leaf scan compares at most $nN$ coordinates. For one transition it suffices
+to form at most $nN$ child entries. For a newly fixed row, index its
+local table by deleting the $J_i$ positions from the free coordinates
+in increasing order. Concatenate these tables in row order, so an
+assignment is just a binary counter. Its length is at most $nN$.
+The offset of a table can be found by adding the lengths of preceding
+selected rows.
+
+For clarity, a single entry can be handled with $O(P)$ elementary
+index or mask operations. Scan the coordinates of the point and the
+row mask, and if necessary recompute a row length by counting its mask
+bits. Even recomputing lengths for all preceding rows uses $O(n^2)$
+such operations. Each operation on $O(P)$ bits can be implemented in
+$O(P^2)$ steps by scans of the current and adjacent frames and separate
+input masks. For example one may rescan a row mask to test an index
+bit, and access a bit of the counter by scanning with a position counter.
+Thus $O(P^3)$ steps per entry and $O(P^4)$ per call setup or transition
+suffice. Keeping the stack head at the active end avoids traversing
+older frames. Returning a value, advancing an assignment, and adding
+the product computed by schoolbook multiplication all fit this charge.
+
+There are at most $H$ setups and at most $H$ transitions. The loop over
+assignments is charged to transitions, including the case of one empty
+assignment. Advancing $E,B$, handling signs and scanning the $O(nP)$
+bits of accumulators also fit $O(P^4)$ per root. Compute one row of
+binomial coefficients by Pascal updates, and for each $k$ form $M!$
+by successive multiplication followed by $k$ squarings to obtain
+$(M!)^{2^k}$. All intermediate factors are bounded by the final
+factor. This takes $O(n^2+nN)$ arithmetic operations including the
+final multiplications and exact divisions, each achievable in $O(P^2)$
+steps on local tapes. Sequential access to the accumulator and binomial
+arrays costs $O(nP)$ per access, within the same allowance. This proves
+the claimed $O(HP^4)$ time and $O(nP)$ space.
+
+Since $n=\log_2 N$, we have $\log_2(HP^4)=2N+O((\log N)^2)$ and
+$nP=O(N\log^2 N)$. This gives an upper bound of $2^{(2+o(1))N}$
+bit operations. The displayed estimate retains a factor $2^{n^2}$
+and does not imply $O(4^N)$. It is asymptotically smaller than
+listing $N!$ permutations, since $N!\ge (N/2)^{N/2}$.
+
+\section{Relation to earlier methods}\label{sec:related}
+
+\subhead{What the older identity supplies}
+O'Connor \cite[p.~372]{oc91} gives the row expansion and the
+completion factor. Immediately after Eq.~(15) he also refers to an exact
+calculation of the coefficients in his reference~16, listed on p.~377 as
+University of Waterloo Technical Report~2527. We have not seen that
+report. The later accounts \cite[Thm.~4.3]{oc93} and
+\cite[Thms.~4.1--4.2]{oc97} give the expansion and discuss the difficulty
+of the coefficients and their estimation. We make no priority claim for
+exact evaluation.
+
+The earlier five-bit study \cite[Secs.~3--5]{five} counts balanced
+extensions of a prefix and, independently, groups prescriptions $E$
+under row and column permutations. Its second algorithm already
+uses the same function on both sides for rows that ignore the split
+axis. It matches complementary histograms to enforce balance and can
+convolve histograms when several axes have no prescriptions
+\cite[Algorithm B notes, Secs.~4--6]{five}. The accompanying code also
+compares candidate axes using estimates of the numbers of shared
+functions and one-sided tables.
+The paper also reassembles all five nontrivial coefficients by the
+number of constrained rows. Indeed, factoring the completion count
+out of $\nu(E)$ before grouping gives the same normalization as
+\eqref{eq:coeff}. Here a fixed $B$ permits repeated splits with a
+pointwise test at each leaf. We analyze the resulting evaluation for
+every $E$, including those with $\bigcup_i J_i=[n]$.
+
+\subhead{Surjectivity}
+Give $V$ source relations $R_i=\{(x,x^{(j)})\mid x\in V,\ j\in J_i\}$.
+The $i$th target relation consists of pairs agreeing in bit $i$.
+Then $A(E,B)$ counts homomorphisms into the induced target on
+$V\setminus B$. Inversion over induced targets gives the first sum
+in \eqref{eq:outer} \cite[Prop.~2.1 and Remark~2.3]{chen}. Both the
+target and the number of relations grow with $n$, so the cost per
+homomorphism count still requires analysis.
+
+\subhead{Recursive conditioning}
+Place at each point $x$ a factor of value one if its output avoids $B$
+and zero otherwise. Keep the table entries read at $x$ as its declared
+arguments even when the factor is constant. In the terminology of
+Darwiche \cite[Thm.~1 and Def.~2]{darwiche}, the split uses the
+intersection of the two sets of arguments after deleting the variables
+already set by ancestors. This is precisely the set counted by
+\eqref{eq:cost}. The sum of products follows the same rule as
+uncached recursive conditioning \cite[Algorithm~1]{bacchus}.
+A bit occurring in just one factor is summed at that leaf, which
+explains our scan in place of a fully instantiated lookup.
+
+The number of visits to a given node of a fixed decomposition tree
+is already given by the number of assignments to the union of the
+ancestor cutsets \cite[p.~135]{darwiche}. Darwiche also gives this count
+explicitly for the uncached algorithm RC1 \cite[Fig.~8 and Thm.~2]{rc}.
+Here it gives the exponential
+factor due to the $q_s^*$ in \eqref{eq:depth}, with $2^t$ subcubes at
+depth $t$. The generic visit formula still requires a bound on that
+union. In particular a conversion from an elimination order of width
+$w$ and length $\ell$ giving $O(w\log\ell)$ ancestor variables
+\cite[p.~135]{darwiche} leaves both the width and the constant in
+the exponent unspecified for these tables. Lemma~\ref{lem:path} bounds
+the union directly for the chosen subcube splits. Once that bound is
+available, the visit calculation is standard. The remaining charges
+come from all the roots, the implicit representation of the factors
+and the integer arithmetic for all coefficients.
+
+\section{Checks and limitations}\label{sec:checks}
+
+\subhead{Formal statements}
+The accompanying Lean~4.36.0 development defines a recursion returning
+a triple of value, calls and products. Its \code{run\_value} identifies
+the integer cast of the first field, $\Zrec(E,B)$, with the map count
+$A(E,B)$, called \code{Outer.Z}. The theorem \code{count\_and\_work}
+proves the signed equality for $S(n)$ and both expansion bounds from
+this same triple. The coefficient proofs use the map count, linked back
+by \code{run\_value}. In particular \code{coefficient\_div} includes
+$k\le n$, and \code{S\_sum} recovers the alternating sum. The supplement
+includes the seven modules and a separate file checking the types of
+the main statements.
+
+The reported axiom dependencies are confined to \code{propext},
+\code{Classical.choice} and \code{Quot.sound}. The proofs concern
+finite sums and their expansions. The formalization
+does not certify the bit model of Section~\ref{sec:bits}, the Python
+program, the numerical outputs or the runtime of the Lean evaluator.
+
+\subhead{Direct enumeration}
+For $n=1,2,3$ a separate program enumerated every map $V\to V$, recording
+its actual ignored pairs and image. A map contributes to $A(E,B)$
+when the former contain $E$ and the latter misses $B$. Counting from
+these two tests uses neither the recursion nor the signed sums.
+For $k<n$ we checked the coefficients by enumerating all sequences of
+$N$ words of length $k$ and testing degeneracy and joint balance.
+For $k=n$ the full-image maps suffice.
+
+\begin{center}
+\begin{tabular}{@{}rrrlrr@{}}
+\toprule
+$n$ & Maps tested & $S(n)$ & $(C^n(k))_{k=0}^n$ & All $(E,B)$ & Saved subset\\
+\midrule
+1 & 4 & 2 & $(1,0)$ & 8 & 8\\
+2 & 256 & 0 & $(1,4,8)$ & 256 & 256\\
+3 & $16\,777\,216$ & $24\,576$ & $(1,12,120,768)$ & $131\,072$ & $2\,304$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+All three totals, nine coefficients, 530 values of $\nu(E)$ and
+$131\,336$ individual root values agreed. Of the latter, $2\,568$ are
+retained by the diagnostic output, including all $B$ for nine choices
+of $E$ at $n=3$. We compared the full set by calling the inner routine
+directly. The program uses a Gray order for assignments and tabulates
+leaf counts by the fixed output bits. Its diagnostic storage is outside
+the space analysis.
+
+For four and five bits we reaggregated published class data \cite{five}.
+For a separate five-bit check, the prefix certificate supplied the
+weighted counts for $2\le k\le5$. We used the empty tuple for $k=0$
+and single-row inclusion--exclusion for $k=1$. The resulting coefficients
+agreed with the class totals. This check assumes the input records and
+their coverage. Neither dimension was evaluated by the new recursion.
+
+The $2^{n^2+N}$ roots alone limit direct use. The bound gives no
+polynomial-time algorithm in $N$ for a fixed $k$. We claim neither
+practical performance at larger sizes nor a speed advantage over
+specialized counting methods.
+
+\filbreak
+\subhead{AI use and human review}
+AI agents developed the counting argument and its analysis, wrote the
+code and formal proofs, drafted the paper and conducted the internal
+checks. Separate AI sessions reviewed the mathematics and the
+computational evidence. The human project lead reviewed a Japanese
+description of the counting identity, the expansion bounds and
+coefficient recovery, and approved that scope. The human did not
+check the proofs or computations step by step. The bit analysis lies
+outside that approval. These internal checks imply no external review
+or recognition by the contest organizers.
+
+\begingroup
+\small
+\bibliographystyle{plain}
+\bibliography{refs}
+\endgroup
+\end{document}
