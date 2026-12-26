@@ -4,7 +4,7 @@ title: "Exact Enumeration of Nondegenerate Boolean Permutations via Recursive Co
 authors:
   - family-names: Yamamoto
     given-names: Keita
-version: "1.0.0"
+version: "1.0.1"
 date-released: 2026-12-26
 url: "https://github.com/family36/nondegenerate-boolean-permutations"
 repository-code: "https://github.com/family36/nondegenerate-boolean-permutations"
@@ -18,11 +18,13 @@ keywords:
 abstract: >-
   We count labelled Boolean permutations in which every output coordinate
   depends on every input coordinate. A recursive algorithm recovers all
-  coefficients of the inclusion-exclusion formula in one pass. If N is the
+  coefficients of the inclusion-exclusion formula in one pass over the
+  prescriptions and sets of forbidden outputs. If N is the
   size of the cube, splitting on a minimum-cost axis limits the cumulative
   number of shared truth-table bits to N minus one along each path.
-  The preprint includes a bit complexity analysis, Lean proofs of the
-  counting and expansion results, and numerical checks.
+  Lean proofs verify the counting identity, bounds on calls and products
+  of the same recursion, and coefficient recovery. A separate analysis
+  bounds the bit time and working space of a depth-first implementation.
 preferred-citation:
   type: generic
   title: "Exact Enumeration of Nondegenerate Boolean Permutations via Recursive Conditioning"
@@ -30,7 +32,7 @@ preferred-citation:
     - family-names: Yamamoto
       given-names: Keita
   year: 2026
-  version: "1.0.0"
+  version: "1.0.1"
   date-released: 2026-12-26
   url: "https://github.com/family36/nondegenerate-boolean-permutations"
-  notes: "Preprint, first published 26 December 2026. Not peer reviewed."
+  notes: "Preprint revised 26 December 2026. First posted as v1.0.0 on 26 December 2026. Not peer reviewed."

@@ -7,7 +7,7 @@
 \definecolor{ink}{HTML}{164B61}
 \usepackage[colorlinks=true,allcolors=ink,bookmarksnumbered=true,
   pdftitle={Exact Enumeration of Nondegenerate Boolean Permutations via Recursive Conditioning},
-  pdfsubject={Preprint v1.0.0, 26 December 2026},pdfauthor={Keita Yamamoto}]{hyperref}
+  pdfsubject={Preprint v1.0.1, revised 26 December 2026},pdfauthor={Keita Yamamoto}]{hyperref}
 \usepackage{bookmark}
 \ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\fi
 \ifdefined\pdftrailerid\pdftrailerid{}\fi
@@ -15,7 +15,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\itshape Nondegenerate Boolean permutations}
-\fancyhead[R]{\small Preprint v1.0.0}
+\fancyhead[R]{\small Preprint v1.0.1}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 \raggedbottom
@@ -37,7 +37,7 @@
 {\LARGE\bfseries Exact Enumeration of Nondegenerate\\[3pt]
 Boolean Permutations via Recursive Conditioning\par}
 \medskip
-{\large Keita Yamamoto}\quad{\small 26 December 2026
+{\large Keita Yamamoto}\quad{\small Revised 26 December 2026
 \enspace\textperiodcentered\enspace Not peer reviewed\par}
 {\small\url{https://github.com/family36/nondegenerate-boolean-permutations}\par}
 }
@@ -45,15 +45,14 @@ Boolean Permutations via Recursive Conditioning\par}
 How many permutations of the Boolean cube have every output coordinate
 depending on every input coordinate? O'Connor's inclusion--exclusion formula
 expresses this number in terms of counts of jointly balanced tuples.
-We give a single algorithm for all these counts. For each prescribed set
-of missing dependencies we split the input cube, choosing the axis that
-shares the fewest undetermined truth-table bits between the two halves.
-For $N=2^n$ points, at most $N-1$ such bits are chosen along any path.
-Including the sum over forbidden outputs, the algorithm takes at most
-$2^{(2+o(1))N}$ bit operations and uses $O(N\log^2 N)$ working bits.
-A Lean formalization relates the returned value to the size of the same
-recursion tree and verifies the recovery of all coefficients.
-The bit complexity follows from a separate analysis.
+We recover all coefficients in one pass over the prescriptions of missing
+dependencies and the sets of forbidden outputs. At each split we choose
+the axis that shares the fewest undetermined truth-table bits between
+the halves. For $N=2^n$ points, these choices total at most $N-1$ bits
+along any path. Lean proofs verify the counting identity, bound the
+calls and products of the same recursion, and establish coefficient
+recovery. A separate proof bounds depth-first evaluation by
+$2^{(2+o(1))N}$ bit operations and $O(N\log^2 N)$ working bits.
 \end{abstract}
 
 \section{The counting problem}\label{sec:intro}
@@ -99,12 +98,12 @@ Put
 \[
  H=(2N-1)2^{n^2+2N-1},\qquad P=(n+1)N+n^2+4 .
 \]
-For every $n\ge1$ the signed sum \eqref{eq:rec} of the root values
-of the recursion in Section~\ref{sec:rec} gives $S(n)$. Its full
-expansion over all roots contains at most $H$ calls and at most $H/2$
-products of left and right answers. The same run yields every $C^n(k)$
-by exact integer division. A depth-first implementation takes
-$O(HP^4)$ sequential bit operations and $O(nP)$ working bits.
+For every $n\ge1$, sum the root values of Section~\ref{sec:rec} over all
+prescriptions $E$ and forbidden sets $B$ with the signs in \eqref{eq:rec}.
+The sum is $S(n)$. The full expansion uses at most $H$ calls and at most
+$H/2$ products of left and right answers. The same pass yields every
+$C^n(k)$ by exact division. One depth-first implementation achieves
+$O(HP^4)$ sequential bit operations and $O(nP)$ working bits simultaneously.
 \end{theorem}
 
 Splitting the inputs creates two difficulties. A truth-table entry
@@ -257,7 +256,7 @@ axis, we exploit the fact that a large cost also removes many rows.
 
 \begin{lemma}[Cumulative shared bits]\label{lem:path}
 Suppose $h=|K|\ge1$ and $m$ of the rows in $U$ have nonempty
-$J_i\subseteq K$, with $J_i=\varnothing$ for the other rows.
+$J_i\subseteq K$, with $J_i=\varnothing$ for all other rows in $U$.
 On any path to a leaf, let $q_1^*,\ldots,q_h^*$ be the successive
 chosen costs. For any choices among minimizers,
 \begin{equation}\label{eq:path}
@@ -343,11 +342,15 @@ The last equality in \eqref{eq:coeff} follows by collecting
 
 The divisor is positive throughout this range and divides $T_k$ exactly.
 At $k=0$ the empty product gives $T_0=N!$, and at $k=n$ the divisor is one,
-so $T_n=C^n(n)$. The algorithm enumerates $E$ by its $n^2$ indicator bits.
-For each $E$ it traverses the $N$-bit masks of $B$, evaluating a fresh
-root and accumulating $\nu(E)$ by \eqref{eq:outer}. It then updates
-just $T_{|R(E)|}$ with the sign in \eqref{eq:coeff} and discards $\nu(E)$.
-No additional root evaluations are needed.
+so $T_n=C^n(n)$.
+
+\subhead{One pass over the roots}
+For each of the $2^{n^2}$ masks $E$, start a fresh sum for $\nu(E)$.
+Visit each of the $2^N$ masks $B$ once, adding the root value with
+the sign $(-1)^{|B|}$. With $k=|R(E)|$, add $(-1)^{|E|-k}\nu(E)$ to
+$T_k$ and discard $\nu(E)$. After the last mask $E$, the $n+1$ sums
+suffice for both the alternating sum and the exact divisions
+in \eqref{eq:coeff}. No root is evaluated again.
 
 \section{Sequential bit complexity}\label{sec:bits}
 
@@ -371,15 +374,25 @@ $2^n N!\le 2^{n+nN}$. All these numbers fit in $P$ bits including
 a sign. Long arithmetic may use a constant number of additional
 $P$-bit blocks as scratch space.
 
-\subhead{Storage}
-Store $E,B$ as bit strings, and store fixed row values densely, up to
-$nN$ bits in a frame. The active sets, subcube description, current
-assignment counter, accumulator and left answer together take $O(P)$
-bits per frame. A child receives the appropriate restriction and its
-frame is reused on return. Traverse the tree depth first, visiting the
-zero side first. This uses $n+1$ frames. The $T_k$, the outputs and
-a single row of Pascal's triangle take $O(nP)$ bits in total. No list
-of past roots or of all assignments to a split is retained.
+\subhead{Tape layout}
+Use separate tapes for the masks $E$ and $B$, one tape for the stack,
+a constant number for arithmetic and indexing, and one for the arrays
+of sums, binomial coefficients and outputs. Each mask and each scratch
+region occupies $O(P)$ bits. The arrays occupy $O(nP)$ bits.
+
+The stack consists of at most $n+1$ adjacent frames, each with a fixed
+layout for the given $n$. A frame holds $K,U$, the subcube description,
+the split axis, at most $nN$ bits of fixed row values, an assignment
+counter, a partial sum and a saved left answer. A flag records which child
+is due to return. Each frame occupies $O(P)$ bits.
+
+Visit the left child ($b=0$) first. Write its restricted tables in the next
+frame, leaving the parent's counter in place. On return, copy the
+answer to a scratch tape, move back one frame and save the answer there.
+Reuse the child frame for the right child ($b=1$). On its return, multiply the
+two answers, add the product to the parent's sum and advance the counter.
+The stack head stays at the active end throughout. No earlier frame
+or array of past roots is needed for these operations.
 
 \subhead{Local work}
 A call tests at most $n^2$ row--axis pairs to choose a split. It may
@@ -392,31 +405,35 @@ assignment is just a binary counter. Its length is at most $nN$.
 The offset of a table can be found by adding the lengths of preceding
 selected rows.
 
-For clarity, a single entry can be handled with $O(P)$ elementary
-index or mask operations. Scan the coordinates of the point and the
-row mask, and if necessary recompute a row length by counting its mask
-bits. Even recomputing lengths for all preceding rows uses $O(n^2)$
-such operations. Each operation on $O(P)$ bits can be implemented in
-$O(P^2)$ steps by scans of the current and adjacent frames and separate
-input masks. For example one may rescan a row mask to test an index
-bit, and access a bit of the counter by scanning with a position counter.
-Thus $O(P^3)$ steps per entry and $O(P^4)$ per call setup or transition
-suffice. Keeping the stack head at the active end avoids traversing
-older frames. Returning a value, advancing an assignment, and adding
-the product computed by schoolbook multiplication all fit this charge.
+For a single entry, projecting the point and even recomputing every
+preceding table length takes $O(n^2)$ index and mask operations.
+Each such operation costs at most $O(P^2)$ steps. Indeed, a scan of a
+mask, a scratch region or the two adjacent frames crosses $O(P)$ cells,
+including the trip back. To locate an indexed bit we can update a
+position counter by a full $O(P)$-step scan at each cell. Copying
+operands to separate tapes and using ordinary binary arithmetic also
+fits $O(P^2)$ steps. Since $n^2\le P$, this gives $O(P^3)$ steps per
+entry and $O(P^4)$ for all $nN\le P$ entries. The same allowance covers
+split selection and leaf scans.
 
-There are at most $H$ setups and at most $H$ transitions. The loop over
-assignments is charged to transitions, including the case of one empty
-assignment. Advancing $E,B$, handling signs and scanning the $O(nP)$
-bits of accumulators also fit $O(P^4)$ per root. Compute one row of
-binomial coefficients by Pascal updates, and for each $k$ form $M!$
-by successive multiplication followed by $k$ squarings to obtain
-$(M!)^{2^k}$. All intermediate factors are bounded by the final
-factor. This takes $O(n^2+nN)$ arithmetic operations including the
-final multiplications and exact divisions, each achievable in $O(P^2)$
-steps on local tapes. Sequential access to the accumulator and binomial
-arrays costs $O(nP)$ per access, within the same allowance. This proves
-the claimed $O(HP^4)$ time and $O(nP)$ space.
+Charge each setup to its call and each descent and matching return
+to one tree edge. Returning the answer, updating the counter and
+accumulating a product by schoolbook arithmetic fit the edge charge.
+Even the empty assignment generates two edges. There are at most $H$
+calls and fewer than $H$ edges.
+
+\subhead{Work outside the stack}
+Advance the masks, compute the signs and update the running sums in
+the outer loops. A trip through the array tape and back costs $O(nP)$
+steps, even if we scan all the $T_k$ to update one of them. These costs
+fit $O(P^4)$ per root. Finally, compute the binomial coefficients in
+one row of Pascal's triangle, updating from right to left. Each entry
+is at most $2^n$. For each $k$, set $M=2^{n-k}$, form $M!$ by multiplication
+and square it $k$ times. Every intermediate product in this calculation
+is at most $(M!)^{2^k}$. Including the final multiplications, additions
+and exact divisions, this takes $O(n^2+nN)$ arithmetic operations at
+$O(P^2)$ steps each, including $O(nP)$ array access. Thus the same
+traversal and final arithmetic use $O(HP^4)$ time and $O(nP)$ space.
 
 Since $n=\log_2 N$, we have $\log_2(HP^4)=2N+O((\log N)^2)$ and
 $nP=O(N\log^2 N)$. This gives an upper bound of $2^{(2+o(1))N}$
@@ -436,6 +453,16 @@ report. The later accounts \cite[Thm.~4.3]{oc93} and
 of the coefficients and their estimation. We make no priority claim for
 exact evaluation.
 
+The competition account \cite[Sec.~4.15.2, p.~19]{solutions} writes
+$d(n,k)$ for the same coefficient as $C^n(k)$, for $1\le k\le n$.
+It requires each row to be degenerate and every nonzero binary linear
+combination of the rows to be balanced. To see the correspondence,
+let $a_y$ be the number of inputs giving the word $y\in\bits^k$.
+Balance of the combination indexed by $b\ne0$ says that
+$\sum_y a_y(-1)^{b\cdot y}=0$. By orthogonality of these characters,
+all such sums vanish exactly when $a_y=N/2^k$ for every $y$.
+
+\subhead{Specialized computations}
 The earlier five-bit study \cite[Secs.~3--5]{five} counts balanced
 extensions of a prefix and, independently, groups prescriptions $E$
 under row and column permutations. Its second algorithm already
@@ -451,6 +478,13 @@ out of $\nu(E)$ before grouping gives the same normalization as
 \eqref{eq:coeff}. Here a fixed $B$ permits repeated splits with a
 pointwise test at each leaf. We analyze the resulting evaluation for
 every $E$, including those with $\bigcup_i J_i=[n]$.
+
+For two rows, a specialized dynamic program \cite[Sec.~6]{five} already
+computes $C^n(2)$ in time polynomial in $N$. For each pair of prescribed
+sets it sums over the private inputs of each row. As it processes the
+shared inputs, it accumulates the two local Walsh sums and their product
+in three separate totals. Theorem~\ref{thm:main}
+gives a uniform bound for recovering all $n+1$ coefficients together.
 
 \subhead{Surjectivity}
 Give $V$ source relations $R_i=\{(x,x^{(j)})\mid x\in V,\ j\in J_i\}$.
@@ -510,7 +544,7 @@ does not certify the bit model of Section~\ref{sec:bits}, the Python
 program, the numerical outputs or the runtime of the Lean evaluator.
 
 \subhead{Direct enumeration}
-For $n=1,2,3$ a separate program enumerated every map $V\to V$, recording
+For $n=1,2,3$ the program \code{reference.py} enumerated every map $V\to V$, recording
 its actual ignored pairs and image. A map contributes to $A(E,B)$
 when the former contain $E$ and the latter misses $B$. Counting from
 these two tests uses neither the recursion nor the signed sums.
@@ -530,13 +564,15 @@ $n$ & Maps tested & $S(n)$ & $(C^n(k))_{k=0}^n$ & All $(E,B)$ & Saved subset\\
 \end{tabular}
 \end{center}
 
-All three totals, nine coefficients, 530 values of $\nu(E)$ and
-$131\,336$ individual root values agreed. Of the latter, $2\,568$ are
-retained by the diagnostic output, including all $B$ for nine choices
-of $E$ at $n=3$. We compared the full set by calling the inner routine
-directly. The program uses a Gray order for assignments and tabulates
-leaf counts by the fixed output bits. Its diagnostic storage is outside
-the space analysis.
+The program \code{match.py} called the inner routine of
+\code{count\_space.py} for every $(E,B)$ and compared its answers with
+the direct counts. All three totals, nine coefficients, 530 values of
+$\nu(E)$ and $131\,336$ root values agreed. A separate diagnostic check
+used \code{compare.py} to compare the saved output with \code{brute.py}.
+Its $2\,568$ root values are part of the full comparison and include
+every $B$ for nine choices of $E$ at $n=3$. The recursive program uses
+Gray order for assignments and tabulates leaf counts by the fixed output
+bits. The space analysis excludes storage for diagnostics.
 
 For four and five bits we reaggregated published class data \cite{five}.
 For a separate five-bit check, the prefix certificate supplied the
@@ -545,10 +581,10 @@ and single-row inclusion--exclusion for $k=1$. The resulting coefficients
 agreed with the class totals. This check assumes the input records and
 their coverage. Neither dimension was evaluated by the new recursion.
 
-The $2^{n^2+N}$ roots alone limit direct use. The bound gives no
-polynomial-time algorithm in $N$ for a fixed $k$. We claim neither
-practical performance at larger sizes nor a speed advantage over
-specialized counting methods.
+The $2^{n^2+N}$ roots alone limit direct use. The uniform bound gives
+no polynomial-time guarantee for an individual coefficient. We make
+no claim about practical performance at larger sizes or a speed advantage
+over specialized methods.
 
 \filbreak
 \subhead{AI use and human review}

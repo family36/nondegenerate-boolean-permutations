@@ -1,0 +1,22 @@
+{
+  "title": "Exact Enumeration of Nondegenerate Boolean Permutations via Recursive Conditioning",
+  "creators": [
+    {
+      "name": "Yamamoto, Keita"
+    }
+  ],
+  "description": "<p>We count labelled Boolean permutations in which each output coordinate depends on every input coordinate. For a cube with N points, choosing a split with the fewest shared undetermined truth-table bits limits their cumulative number along any path to N minus one. One pass over the prescriptions and sets of forbidden outputs recovers all coefficients of the inclusion-exclusion formula.</p><p>The archive contains the preprint, LaTeX sources, Lean proofs and Python checks. The proofs verify the counting identity, the bounds on calls and products, and coefficient recovery. A separate analysis gives the sequential bit cost and working space of a depth-first implementation. Direct enumeration checks the counts for one through three bits.</p><p>This AI-assisted preprint has not been peer reviewed. The paper, documentation and reference outputs are licensed under CC BY 4.0. The Lean and Python code is licensed under MIT.</p>",
+  "keywords": [
+    "Boolean permutations",
+    "exact enumeration",
+    "inclusion-exclusion",
+    "recursive conditioning",
+    "Lean"
+  ],
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "license": "cc-by-4.0",
+  "access_right": "open",
+  "version": "1.0.1",
+  "publication_date": "2026-12-26"
+}

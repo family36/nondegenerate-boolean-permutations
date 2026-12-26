@@ -20,7 +20,7 @@ New-Item -ItemType Directory -Path $work -ErrorAction Stop | Out-Null
 python -B -c "from pathlib import Path as P; import hashlib as h; rows=P('SHA256SUMS').read_text(encoding='ascii').splitlines(); bad=[s[66:] for s in rows if h.sha256(P(s[66:]).read_bytes()).hexdigest()!=s[:64]]; print(len(rows),'files, mismatches',bad); raise SystemExit(int(bool(bad)))"
 ```
 
-Expect 29 files and an empty mismatch list. The [manifest](SHA256SUMS)
+Expect 30 files and an empty mismatch list. The [manifest](SHA256SUMS)
 covers all distributed files except itself. It uses raw file bytes, including
 line endings. Keep LF endings when checking out the files.
 

@@ -1,6 +1,6 @@
 # Exact Enumeration of Nondegenerate Boolean Permutations via Recursive Conditioning
 
-**Keita Yamamoto** · Preprint v1.0.0 · First published 26 December 2026 · **Not peer reviewed**
+**Keita Yamamoto** · Preprint v1.0.1 · Revised 26 December 2026 · **Not peer reviewed**
 
 [Read the PDF](paper/main.pdf) · [LaTeX source](paper/main.tex) · [Bibliography](paper/refs.bib) · [Reproduce the checks](REPRODUCE.md)
 
@@ -21,10 +21,12 @@ count them for general $n$ without testing every permutation?
 expresses the answer in terms of coefficients that count jointly balanced
 tuples of output rows, each of which ignores at least one input bit. The
 [earlier five-bit study](https://doi.org/10.5281/zenodo.25018389) already
-recovered all those coefficients for five bits.
+recovered all those coefficients for five bits. Section 6 of that study
+also gives a polynomial-time method in $N=2^n$ for the two-row coefficient.
 
-For any positive $n$, one recursive calculation recovers **all coefficients**.
-Fix a set of forbidden outputs and split the input table in two.
+For any positive $n$, one pass over all prescribed missing dependencies
+and all sets of forbidden outputs recovers **all coefficients**.
+Fix one such pair of sets and split the input table in two.
 Some entries in the component truth tables are read by both halves. Choose
 their values once, count the two halves independently given those values,
 then sum the products. Section 3 shows how choosing the shared entries twice
@@ -34,7 +36,8 @@ At each step, split along an axis with the fewest shared undetermined bits.
 With $N=2^n$ input words, Lemma 3 bounds the total along each path by $N-1$.
 Over all roots, Theorem 1 bounds the calls by $H=(2N-1)2^{n^2+2N-1}$ and
 the products by $H/2$. For $P=(n+1)N+n^2+4$, the sequential bit analysis
-gives $O(HP^4)$ time and $O(nP)$ working bits. The time bound
+gives $O(HP^4)$ time and $O(nP)$ working bits in the same depth-first run.
+The time bound
 $2^{(2+o(1))N}$ retains the factor $2^{n^2}$.
 
 The paper makes no claim of priority, optimality or practical performance
@@ -69,8 +72,10 @@ calculation step by step. The preprint has had no external peer review.
 and [SHA-256 checksums](SHA256SUMS). The [license](LICENSE) grants
 CC BY 4.0 for the paper and documentation and MIT for the code.
 
-Keita Yamamoto (2026). *Exact Enumeration of Nondegenerate Boolean Permutations via Recursive Conditioning*. Preprint v1.0.0, 26 December 2026.
+Keita Yamamoto (2026). *Exact Enumeration of Nondegenerate Boolean Permutations via Recursive Conditioning*. Preprint v1.0.1, revised 26 December 2026.
 [GitHub repository](https://github.com/family36/nondegenerate-boolean-permutations) · [Machine-readable citation](CITATION.cff)
 
-This first public version is identified by its Git commit. No tag, GitHub
-Release or DOI accompanies the initial publication.
+The [first version, v1.0.0](https://github.com/family36/nondegenerate-boolean-permutations/commit/204707105196cdf8499ad2bdbda47040a544ef54),
+was posted on 26 December 2026. This revision clarifies the sequential
+bit costs, the scope of the Lean proofs, the earlier counting methods and
+the numerical comparisons. The results and verification code are unchanged.
